@@ -11,6 +11,8 @@ import yaml
 import torch
 import torch.optim as optim
 from torch_geometric.data import Batch
+import time
+import csv
 
 # Resolve paths
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -45,6 +47,8 @@ WEIGHTS_PATH   = os.path.join(DATA_DIR, "weights", config['general_settings'].ge
 RESULTS_PATH   = os.path.join(DATA_DIR, "results.json")
 PLOT_PATH      = os.path.join(DATA_DIR, "training_plots", "training_loss_plot.png")
 BOXPLOT_PATH   = os.path.join(DATA_DIR, "training_plots", "best_model_boxplots.png")
+STATISTICS_DIR = os.path.join(DATA_DIR, "statistics")
+TRAINING_LOG_PATH = os.path.join(STATISTICS_DIR, "training_log.csv")
 
 
 TRAIN_LP_DIR   = os.path.join(LP_DIR, "training")
@@ -306,10 +310,16 @@ def process_batch(batch_files, model, executors, file_to_worker_map, graph_cache
 
 def train():
     """Main training loop."""
+    start_time = time.time()
     # Ensure plots directories exist
     os.makedirs(os.path.dirname(PLOT_PATH), exist_ok=True)
     if BOXPLOT_PATH:
         os.makedirs(os.path.dirname(BOXPLOT_PATH), exist_ok=True)
+        
+    os.makedirs(STATISTICS_DIR, exist_ok=True)
+    with open(TRAINING_LOG_PATH, mode="w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["epoch", "overall_training_time_s", "train_loss", "train_gap_closed", "train_rel_closeness", "val_loss", "val_gap_closed", "val_rel_closeness"])
 
     # --- Ensure all feature .json files exist; generate missing ones ---
     train_files, val_files = get_train_val_files()
@@ -553,6 +563,24 @@ def train():
                 else:
                     print(f"[*] Initial Validation Score: {avg_val_loss:.4f}\n")
 
+                # Log initial validation metrics
+                elapsed_time = time.time() - start_time
+                init_val_gap = val_epoch_gap_sum / val_epoch_gap_count if val_epoch_gap_count > 0 else 0.0
+                init_val_rel_close = val_epoch_rel_close_sum / val_epoch_gap_count if val_epoch_gap_count > 0 else 0.0
+
+                with open(TRAINING_LOG_PATH, mode="a", newline="") as f:
+                    writer = csv.writer(f)
+                    writer.writerow([
+                        1,
+                        elapsed_time,
+                        None,
+                        None,
+                        None,
+                        avg_val_loss,
+                        init_val_gap,
+                        init_val_rel_close
+                    ])
+
         # Training loop
         last_evaluated_epoch = -1
         for epoch in range(EPOCHS):
@@ -575,6 +603,11 @@ def train():
             epoch_gap_count = 0
             epoch_rel_close_sum = 0.0
             processed_count = 0
+            
+            # Reset logging variables for the epoch
+            epoch_avg_train_loss = None
+            epoch_train_gap = None
+            epoch_train_rel_close = None
 
             current_train_files = train_files.copy()
             if USE_RANDOM_SUBSET:
@@ -609,6 +642,7 @@ def train():
 
             if processed_count > 0:
                 avg_loss = epoch_loss / processed_count
+                epoch_avg_train_loss = avg_loss
                 train_losses.append(avg_loss)
 
                 if not EVALUATE_VALIDATION_LOSS and avg_loss < best_train_loss:
@@ -617,8 +651,10 @@ def train():
                     torch.save(model.state_dict(), WEIGHTS_PATH)
 
                 train_gap = epoch_gap_sum / epoch_gap_count if epoch_gap_count > 0 else 0.0
+                epoch_train_gap = train_gap
                 train_gaps.append(train_gap)
                 train_rel_close = epoch_rel_close_sum / epoch_gap_count if epoch_gap_count > 0 else 0.0
+                epoch_train_rel_close = train_rel_close
                 train_rel_closes.append(train_rel_close)
 
                 if has_labels_and_bounds:
@@ -636,6 +672,10 @@ def train():
                 break
 
             # ------ Validation ------
+            epoch_avg_val_loss = None
+            epoch_val_gap = None
+            epoch_val_rel_close = None
+
             if val_files and EVALUATE_VALIDATION_LOSS and (epoch + 1) % EVALUATE_VALIDATION_EVERY_N_EPOCHS == 0:
                 model.eval()
                 val_epoch_loss      = 0.0
@@ -695,12 +735,31 @@ def train():
                     val_rel_closes.append(val_rel_close)
                     val_epochs.append(epoch + 1)
                     last_evaluated_epoch = epoch
+                    
+                    epoch_avg_val_loss = avg_val_loss
+                    epoch_val_gap = val_gap
+                    epoch_val_rel_close = val_rel_close
 
                     if has_labels_and_bounds:
                         gap_str = f"{val_gap:.2f}%" if val_epoch_gap_count > 0 else "N/A"
                         print(f"Epoch {epoch+1:02d}/{EPOCHS} | LR: {optimizer.param_groups[0]['lr']:.1e} | Avg Lagrangian Bound (Val):   {avg_val_loss:.4f} | Gap Closed: {gap_str} | Rel Closeness: {val_rel_close:.2f}%")
                     else:
                         print(f"Epoch {epoch+1:02d}/{EPOCHS} | LR: {optimizer.param_groups[0]['lr']:.1e} | Avg Lagrangian Bound (Val):   {avg_val_loss:.4f}")
+
+            # ------ Logging to CSV ------
+            elapsed_time = time.time() - start_time
+            with open(TRAINING_LOG_PATH, mode="a", newline="") as f:
+                writer = csv.writer(f)
+                writer.writerow([
+                    epoch + 1,
+                    elapsed_time,
+                    epoch_avg_train_loss,
+                    epoch_train_gap,
+                    epoch_train_rel_close,
+                    epoch_avg_val_loss,
+                    epoch_val_gap,
+                    epoch_val_rel_close
+                ])
 
             # ------ Plotting ------
             if (epoch + 1) % PLOT_EVERY_N_EPOCHS == 0:

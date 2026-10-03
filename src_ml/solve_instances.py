@@ -164,6 +164,7 @@ def run_gcg_with_duals(
         f"set pricingcb initduals smoothing_weight_factor {experiment_params.get('smoothing_weight_factor', 0.4)}\n"
         f"set pricingcb initduals smoothing_weight_min {experiment_params.get('smoothing_weight_min', 0.01)}\n"
         f"set pricingcb initduals smoothing_improvement_threshold {experiment_params.get('smoothing_improvement_threshold', 200.0)}\n"
+        f"set pricingcb initduals center_update_beta {experiment_params.get('center_update_beta', 0.1)}\n"
         f"set pricingcb initduals disable_subprob_presolve_heur {b2s('disable_subprob_presolve_heur', False)}\n"
         f"set pricing masterpricer stabilization {b2s('masterpricer_stabilization', False)}\n"
         f"read {lp_file}\n"

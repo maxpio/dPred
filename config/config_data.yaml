@@ -8,8 +8,8 @@ split_parameters:
 duals_generation_settings:
   process_splits: True  # Whether to process dataset splits (train/val/test) for duals generation
   prefix_filter: ""  # Only process files starting with this prefix (empty means all)
-  generate_subopt: True  # Whether to generate suboptimal dual multipliers in addition to the optimal ones
-  subopt_percent: 0.85  # Percentage of optimality to target for suboptimal duals
+  generate_subopt: False  # Whether to generate suboptimal dual multipliers in addition to the optimal ones
+  subopt_percent: 0.97  # Percentage of optimality to target for suboptimal duals
   generate_random: False  # Whether to generate random dual multipliers
   random_gauss_sigma: 10.0  # Standard deviation for the Gaussian noise used in random dual generation
   multicore_solving: True  # Use multiple CPU cores to generate duals in parallel
@@ -39,16 +39,27 @@ visualization_settings:
 
 # --- Orchestrator Settings ---
 orchestrator_settings:
-  tests_dir: "/home/max/master_ths/pipeline/tests"  # Directory containing YAML experiment config files to run
-  process_all: True  # If true, runs all YAML experiment config files in the tests_dir
+  tests_dir: "/hpcwork/gd355411/dPred/tests"  # Directory containing YAML experiment config files to run
+  process_all: False  # If true, runs all YAML experiment config files in the tests_dir
   experiment_files:  # List of specific YAML experiment config files to run (used if process_all is false)
-    - "dflt.yaml"
-    - "rw_msth.yaml"
-    - "rw.yaml"
-    - "o_dsth.yaml"
-    - "o_intc_pertc_dsth.yaml"
-    - "o_intc_pertc_msth.yaml"
-    - "o_intc_msth.yaml"
-    - "o_intc_dsth.yaml"
-    - "o_pert_dsth.yaml"
-    - "o_pert_msth.yaml"
+    - "p_intc_pertc_dsth_csth_b0.0.yaml"
+    - "p_intc_pertc_dsth_csth_b0.01.yaml"
+    - "p_intc_pertc_dsth_csth_b0.05.yaml"
+    - "p_intc_pertc_dsth_csth_b0.09.yaml"
+    - "p_intc_pertc_dsth_csth_b0.1.yaml"
+    - "p_intc_pertc_dsth_csth_b0.3.yaml"
+    - "p_intc_pertc_dsth_csth_b0.4.yaml"
+
+
+    # --- Visualization Script Settings ---
+visualization_settings:
+  process_all: False  # If true, visualizes all JSON results in the experiments folder
+  normalized_by: ""  # If empty, normalizes by the worst value. Otherwise, uses the specified file (e.g., "opt.json") as the base for normalization
+  experiment_files:  # List of specific experiment JSON files to visualize (used if process_all is false)
+    - "p_intc_pertc_dsth_csth_b0.0.yaml"
+    - "p_intc_pertc_dsth_csth_b0.01.yaml"
+    - "p_intc_pertc_dsth_csth_b0.05.yaml"
+    - "p_intc_pertc_dsth_csth_b0.09.yaml"
+    - "p_intc_pertc_dsth_csth_b0.1.yaml"
+    - "p_intc_pertc_dsth_csth_b0.3.yaml"
+    - "p_intc_pertc_dsth_csth_b0.4.yaml"

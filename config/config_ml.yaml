@@ -31,7 +31,7 @@ training_parameters:
   scip_settings:
     disable_presolve: False  # If true, disables SCIP presolving during ML training processes
     disable_heuristics: False  # If true, disables SCIP heuristics during ML training processes
-    mip_gap: 0.001  # Target MIP gap for SCIP during Lagrangian subproblem solving
+    mip_gap: 0.0  # Target MIP gap for SCIP during Lagrangian subproblem solving
 
   caching_settings:
     cache_graph: True  # If true, caches built graph structures in memory to speed up training

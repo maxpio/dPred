@@ -20,6 +20,7 @@ prediction_parameters:
     smoothing_weight_factor: 0.4  # Multiplicative factor to update smoothing weight after improvements
     smoothing_weight_min: 0.01  # Minimum allowed smoothing weight (smoothing gets deactivated after this value is reached)
     smoothing_improvement_threshold: 10.0  # Required dual bound improvement to not trigger weight update
+    center_update_beta: 0.1  # Factor for center update beta
     n_perturbation_rounds: 0  # Number of initial rounds to perturb the objective to generate diverse columns
     perturbation_percent: 0.007  # Percentage magnitude of objective perturbation
     add_round_0_columns: False  # If true, initializes the RMP with extra columns in round 0

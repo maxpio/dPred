@@ -3,3 +3,6 @@ tests/
 src_ml/__pycache__/*
 util/__pycache__/*
 .venv/
+*.sh
+
+libs/
